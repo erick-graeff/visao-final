@@ -1,0 +1,22 @@
+# Dados baixados pelos scripts (src/download_wider.py e kagglehub)
+data/*
+
+# Logs de execução
+logs/*
+
+# Predições por imagem do WIDER (~10 mil arquivos, 40 MB; regeneradas por detect_wider.py).
+# Os tempos por imagem ficam, porque o notebook lê.
+outputs/wider_preds/*/
+outputs/wider_preds/*.tmp
+
+# Treino de verificação (cópia do que está em models/)
+outputs/retrain_check/
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+
+# Figuras: geradas ao executar main.ipynb
+figures/
