@@ -10,7 +10,6 @@ import json
 from pathlib import Path
 
 import cv2
-import numpy as np
 import pandas as pd
 
 from detectors import build_detector
@@ -18,9 +17,6 @@ from fer_models import load_val_split
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'outputs' / 'detections'
-# Os recortes do RAF-DB (100 px) e do FER2013 (48 px) são pequenos demais para o MTCNN com min_face=20 achar
-# o rosto com folga; ampliamos para 200 px antes de detectar (as coordenadas voltam à escala original).
-CROP_UPSCALE = 200
 
 
 def image_list(source):
@@ -44,15 +40,11 @@ def run(source, det_name, limit=None):
             if bgr is None:
                 continue
             rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-            scale = 1.0
-            if source != 'expw':
-                scale = CROP_UPSCALE / max(rgb.shape[:2])
-                rgb = cv2.resize(rgb, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
             faces = detector(rgb)
             for face in faces:
-                face['box'] = [v / scale for v in face['box']]
+                face['box'] = list(face['box'])
                 if face['keypoints']:
-                    face['keypoints'] = {k: [c / scale for c in v] for k, v in face['keypoints'].items()}
+                    face['keypoints'] = {k: list(v) for k, v in face['keypoints'].items()}
             h, w = bgr.shape[:2]
             f.write(json.dumps({'path': path, 'height': h, 'width': w, 'faces': faces}) + '\n')
             f.flush()

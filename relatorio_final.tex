@@ -5,6 +5,8 @@
 \usepackage[utf8]{inputenc}
 \usepackage[brazil]{babel}
 \usepackage{booktabs}
+\usepackage{makecell}
+\usepackage{adjustbox}
 \usepackage{float}
 \usepackage{graphicx,url}
 \usepackage{hyperref}
@@ -49,7 +51,7 @@ Usamos quatro datasets públicos, todos baixáveis sem pedido de acesso. Cada um
 
 \begin{table}[H]
     \centering
-    \resizebox{\textwidth}{!}{%
+    \begin{adjustbox}{max width=\textwidth}
     \begin{tabular}{llll}
         \toprule
         Dataset & Conteúdo & O que usamos & Papel no pipeline \\
@@ -59,7 +61,8 @@ Usamos quatro datasets públicos, todos baixáveis sem pedido de acesso. Cada um
         FER2013 & rostos recortados, 7 expressões & treino: 25.838; validação: 2.871 & treinar e validar o outro classificador; template \\
         ExpW & fotos inteiras com caixas e expressões & amostra de 2.800 rostos & avaliar o pipeline completo (Parte B) \\
         \bottomrule
-    \end{tabular}}
+    \end{tabular}
+    \end{adjustbox}
     \caption{Datasets usados e onde cada um entra no pipeline.}
     \label{tab:dados}
 \end{table}
@@ -101,7 +104,7 @@ A figura \ref{fig:pipeline} resume o pipeline. Cada etapa é descrita a seguir.
 
 \begin{figure}[H]
     \centering
-    \resizebox{\textwidth}{!}{%
+    \begin{adjustbox}{max width=\textwidth}
     \fbox{\parbox{2.2cm}{\centering\small Foto inteira\\(``in the wild'')}}
     $\rightarrow$
     \fbox{\parbox{2.6cm}{\centering\small \textbf{Detecção}\\Haar ou MTCNN\\(caixas + keypoints)}}
@@ -111,7 +114,7 @@ A figura \ref{fig:pipeline} resume o pipeline. Cada etapa é descrita a seguir.
     \fbox{\parbox{2.8cm}{\centering\small \textbf{Alinhamento}\\(opcional, MTCNN)\\5 keypoints $\rightarrow$ template}}
     $\rightarrow$
     \fbox{\parbox{2.8cm}{\centering\small \textbf{Classificação}\\ResNet-18, 112\,px\\7 expressões}}
-    }
+    \end{adjustbox}
     \caption{Pipeline avaliado. Na Parte A só a detecção é avaliada; na Parte B, o pipeline inteiro.}
     \label{fig:pipeline}
 \end{figure}
@@ -130,21 +133,23 @@ O detector recebe a imagem inteira e devolve uma caixa $(x, y, w, h)$ e um score
 
 Sem alinhamento, o recorte é a própria caixa do detector, redimensionada para 112$\times$112\,px. Com alinhamento, o rosto é girado, escalado e transladado para que os 5 keypoints do MTCNN caiam numa posição padrão, o \textbf{template}. A transformação é uma similaridade, estimada com \texttt{cv2.estimateAffinePartial2D}, a mesma ideia da transformação geométrica do T03. O alinhamento só existe para o MTCNN, porque o Haar não dá keypoints.
 
-O template diz onde os olhos, o nariz e a boca costumam ficar nas imagens de treino de cada classificador. Para obtê-lo, rodamos o MTCNN nos recortes de validação do RAF-DB e do FER2013 (ampliados para 200\,px, já que o MTCNN não acha rostos de 48\,px), normalizamos as coordenadas dos 5 keypoints pelo tamanho da imagem e tiramos a mediana de cada ponto. O MTCNN encontrou o rosto em 84\% das imagens do RAF-DB e em 80\% das do FER2013. A tabela \ref{tab:templates} e a figura \ref{fig:templates} mostram os dois templates: no RAF-DB, o rosto ocupa quase a imagem toda (olhos a 34\% da altura); no FER2013, o rosto é menor e tem mais margem (olhos a 39\%). Cada classificador recebe o rosto alinhado no seu próprio template, ou seja, o mesmo rosto do ExpW gera um recorte alinhado mais justo para o RAF-DB e outro mais aberto para o FER2013.
+O template diz onde os olhos, o nariz e a boca costumam ficar nas imagens de treino de cada classificador. Para obtê-lo, rodamos o MTCNN nos recortes de validação do RAF-DB e do FER2013, normalizamos as coordenadas dos 5 keypoints pelo tamanho da imagem e tiramos a mediana de cada ponto. O MTCNN encontrou o rosto em 84\% das imagens dos dois datasets. A tabela \ref{tab:templates} e a figura \ref{fig:templates} mostram os dois templates: no RAF-DB, o rosto ocupa quase a imagem toda (olhos a 33\% da altura); no FER2013, o rosto é menor e tem mais margem (olhos a 38\%). Os recortes da caixa anotada, do Haar e do MTCNN são os mesmos para os dois classificadores. O recorte alinhado é o único que muda: os mesmos keypoints detectados no rosto são levados ao template de cada classificador, o que gera um recorte mais justo para o RAF-DB e mais aberto para o FER2013.
 
 \begin{table}[H]
     \centering
-    \begin{tabular}{lcc}
+    \begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lcc}
         \toprule
         Keypoint $(x, y)$ & RAF-DB & FER2013 \\
         \midrule
-        Olho esquerdo & (0,25; 0,34) & (0,31; 0,39) \\
-        Olho direito & (0,72; 0,34) & (0,69; 0,39) \\
-        Nariz & (0,48; 0,55) & (0,50; 0,59) \\
-        Canto esquerdo da boca & (0,28; 0,75) & (0,35; 0,78) \\
-        Canto direito da boca & (0,69; 0,75) & (0,66; 0,77) \\
+        Olho esquerdo & (0,25; 0,33) & (0,29; 0,38) \\
+        Olho direito & (0,72; 0,33) & (0,69; 0,38) \\
+        Nariz & (0,48; 0,55) & (0,50; 0,58) \\
+        Canto esquerdo da boca & (0,28; 0,75) & (0,33; 0,77) \\
+        Canto direito da boca & (0,69; 0,75) & (0,65; 0,77) \\
         \bottomrule
     \end{tabular}
+\end{adjustbox}
     \caption{Templates de alinhamento: posição mediana de cada keypoint, como fração da largura e da altura do recorte.}
     \label{tab:templates}
 \end{table}
@@ -168,7 +173,7 @@ Na Parte B, cada detector roda \textbf{uma vez} por imagem. A partir dessas dete
 
 \begin{table}[H]
     \centering
-    \resizebox{\textwidth}{!}{%
+    \begin{adjustbox}{max width=\textwidth}
     \begin{tabular}{llll}
         \toprule
         Recorte & Detector & Alinhamento & Classificadores \\
@@ -178,7 +183,8 @@ Na Parte B, cada detector roda \textbf{uma vez} por imagem. A partir dessas dete
         MTCNN & MTCNN & não & RAF-DB e FER2013 \\
         MTCNN alinhado & MTCNN & sim (template de cada classificador) & RAF-DB e FER2013 \\
         \bottomrule
-    \end{tabular}}
+    \end{tabular}
+    \end{adjustbox}
     \caption{As 8 combinações avaliadas na Parte B.}
     \label{tab:combos}
 \end{table}
@@ -190,14 +196,15 @@ Como uma foto pode ter vários rostos, cada rosto anotado é associado à detec�
 \section{Parte A: detecção no WIDER FACE}
 
 \begin{itemize}
-    \item \textbf{Protocolo:} usamos o código oficial de avaliação do WIDER (\texttt{eval\_tools}), portado para Python. Uma detecção conta como acerto se tiver IoU $\geq 0{,}5$ com um rosto do gabarito, e cada rosto só pode ser acertado uma vez (uma segunda caixa no mesmo rosto é um falso positivo). Não é preciso acertar as coordenadas exatas: uma caixa um pouco deslocada ou um pouco maior que o rosto ainda passa. As detecções são ordenadas pelo score, e o limiar de score é variado em 1.000 valores. Cada limiar dá um par de precisão (fração das detecções que são rostos) e revocação (fração dos rostos que foram detectados), formando a curva precisão $\times$ revocação. O \textbf{AP} (\emph{average precision}, precisão média) é a área sob essa curva, calculada no padrão PASCAL VOC: vai de 0 a 1, e 1 significa achar todos os rostos sem nenhum falso positivo. Com o AP, não é preciso escolher um limiar de score para comparar os detectores. Em cada subconjunto (Easy, Medium, Hard), os rostos que não pertencem a ele são ignorados: detectá-los não conta nem como acerto nem como erro. Para checar o avaliador, usamos a própria anotação como predição e obtivemos AP de 0,9999 nos três subconjuntos.
+    \item \textbf{Protocolo:} usamos o código oficial de avaliação do WIDER (\texttt{eval\_tools}), portado para Python. Uma detecção conta como acerto se tiver IoU $\geq 0{,}5$ com um rosto do gabarito, e cada rosto só pode ser acertado uma vez (uma segunda caixa no mesmo rosto é um falso positivo). As detecções são ordenadas pelo score, e o limiar de score é variado em 1.000 valores. Cada limiar dá um par de precisão (fração das detecções que são rostos) e revocação (fração dos rostos que foram detectados), formando a curva precisão $\times$ revocação. O \textbf{AP} (\emph{average precision}, precisão média) é a área sob essa curva, calculada no padrão PASCAL VOC: vai de 0 a 1, e 1 significa achar todos os rostos sem nenhum falso positivo. Com o AP, não é preciso escolher um limiar de score para comparar os detectores. Em cada subconjunto (Easy, Medium, Hard), os rostos que não pertencem a ele são ignorados: detectá-los não conta nem como acerto nem como erro. Para checar o avaliador, usamos a própria anotação como predição e obtivemos AP de 0,9999 nos três subconjuntos.
 
     \item \textbf{Baselines publicados:} calculados a partir das curvas que acompanham o \texttt{eval\_tools} oficial. Eles são do \emph{teste}, cujo gabarito não é público. A validação foi sorteada da mesma forma, então a comparação é razoável, mas não idêntica.
 
     \item \textbf{Resultados} (tabela \ref{tab:wider} e figura \ref{fig:wider}): o Haar ficou próximo do VJ publicado (0,429 contra 0,413 no Easy). O MTCNN ficou bem acima do Haar nos três subconjuntos, mas abaixo do valor do artigo (0,779 contra 0,851 no Easy). Com o limiar padrão do pacote, a curva do MTCNN para numa revocação mais baixa: ele quase não erra (precisão acima de 0,9), mas deixa de achar rostos. Baixar o limiar da O-Net para 0,7, como no código original, subiu o AP só 1 a 2 pontos (0,791 no Easy; 0,506 no Hard). O limiar explica, portanto, uma parte pequena da diferença. O resto deve vir do menor rosto de 12\,px, que não pudemos testar, das diferenças entre a reimplementação e o código original, e de validação e teste não serem o mesmo conjunto. A queda no Hard vem dos rostos pequenos: os dois detectores só procuram rostos a partir de 20\,px, e o Hard tem muitos rostos menores que isso.
     \begin{table}[H]
         \centering
-        \begin{tabular}{lccc}
+        \begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccc}
             \toprule
             Detector & Easy & Medium & Hard \\
             \midrule
@@ -209,6 +216,7 @@ Como uma foto pode ter vários rostos, cada rosto anotado é associado à detec�
             MTCNN (publicado, teste) & 0,851 & 0,820 & 0,608 \\
             \bottomrule
         \end{tabular}
+\end{adjustbox}
         \caption{AP no WIDER FACE.}
         \label{tab:wider}
     \end{table}
@@ -242,13 +250,13 @@ Como a amostra tem um tamanho limitado, cada F1 vem com um \textbf{IC} (interval
 
 \textbf{Resultado principal.} A tabela \ref{tab:expw} traz a acurácia e o F1 macro de cada combinação no subconjunto comum, e a figura \ref{fig:expw} mostra os mesmos F1 com os ICs. O recorte que funciona melhor depende do classificador:
 \begin{itemize}
-    \item \textbf{Classificador do RAF-DB:} o MTCNN foi o melhor recorte (F1 0,452) e a caixa anotada o pior (0,341), uma diferença de 11 pontos. O alinhamento piorou levemente o resultado ($-$2,0 pontos).
-    \item \textbf{Classificador do FER2013:} o MTCNN alinhado (0,445) e o Haar (0,440) ficaram na frente, e o MTCNN sem alinhamento atrás (0,407). Aqui o alinhamento ajudou (+3,9 pontos).
+    \item \textbf{Classificador do RAF-DB:} o MTCNN foi o melhor recorte (F1 0,452) e a caixa anotada o pior (0,341), uma diferença de 11 pontos. O alinhamento não fez diferença significativa ($-$1,5 ponto, com IC que inclui o zero).
+    \item \textbf{Classificador do FER2013:} o MTCNN alinhado (0,449) e o Haar (0,440) ficaram na frente, e o MTCNN sem alinhamento atrás (0,407). Aqui o alinhamento ajudou (+4,3 pontos).
 \end{itemize}
 
 \begin{table}[H]
     \centering
-    \resizebox{\textwidth}{!}{%
+    \begin{adjustbox}{max width=\textwidth}
     \begin{tabular}{lcccc}
         \toprule
         & \multicolumn{2}{c}{Classificador RAF-DB} & \multicolumn{2}{c}{Classificador FER2013} \\
@@ -257,9 +265,10 @@ Como a amostra tem um tamanho limitado, cada F1 vem com um \textbf{IC} (interval
         Caixa anotada & 0,373 & 0,341 [0,323; 0,359] & 0,466 & 0,425 [0,407; 0,441] \\
         Haar & 0,426 & 0,398 [0,379; 0,416] & 0,475 & 0,440 [0,423; 0,457] \\
         MTCNN & \textbf{0,486} & \textbf{0,452} [0,432; 0,471] & 0,454 & 0,407 [0,388; 0,424] \\
-        MTCNN alinhado & 0,472 & 0,432 [0,413; 0,450] & \textbf{0,479} & \textbf{0,445} [0,427; 0,462] \\
+        MTCNN alinhado & 0,477 & 0,437 [0,418; 0,457] & \textbf{0,486} & \textbf{0,449} [0,432; 0,466] \\
         \bottomrule
-    \end{tabular}}
+    \end{tabular}
+    \end{adjustbox}
     \caption{Classificação no ExpW por recorte e classificador, no subconjunto comum (2.402 rostos encontrados pelos dois detectores). Em negrito, o melhor recorte de cada classificador.}
     \label{tab:expw}
 \end{table}
@@ -271,49 +280,53 @@ Como a amostra tem um tamanho limitado, cada F1 vem com um \textbf{IC} (interval
     \label{fig:expw}
 \end{figure}
 
-\textbf{Diferenças entre recortes.} A tabela \ref{tab:diff} traz as diferenças pareadas de F1 entre recortes, para cada classificador. Todas têm IC inteiramente acima ou abaixo de zero, exceto Haar $-$ caixa anotada no FER2013, cujo IC inclui o zero.
+\textbf{Diferenças entre recortes.} A tabela \ref{tab:diff} traz as diferenças pareadas de F1 entre recortes, para cada classificador. Todas têm IC inteiramente acima ou abaixo de zero, exceto duas, cujo IC inclui o zero: Haar $-$ caixa anotada no FER2013 e MTCNN alinhado $-$ MTCNN no RAF-DB.
 
 \begin{table}[H]
     \centering
-    \begin{tabular}{lcc}
+    \begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lcc}
         \toprule
         Comparação ($\Delta$F1 [IC 95\%]) & Classificador RAF-DB & Classificador FER2013 \\
         \midrule
         Haar $-$ caixa anotada & +0,057 [0,040; 0,074] & +0,015 [$-$0,001; 0,030] \\
         MTCNN $-$ caixa anotada & +0,112 [0,093; 0,130] & $-$0,019 [$-$0,034; $-$0,001] \\
         MTCNN $-$ Haar & +0,054 [0,037; 0,072] & $-$0,033 [$-$0,050; $-$0,017] \\
-        MTCNN alinhado $-$ MTCNN & $-$0,020 [$-$0,036; $-$0,004] & +0,039 [0,023; 0,055] \\
+        MTCNN alinhado $-$ MTCNN & $-$0,015 [$-$0,029; 0,000] & +0,043 [0,027; 0,060] \\
         \bottomrule
     \end{tabular}
+\end{adjustbox}
     \caption{Diferenças pareadas de F1 macro entre recortes (subconjunto comum).}
     \label{tab:diff}
 \end{table}
 
-\textbf{Comparação entre os classificadores.} Como os dois classificadores têm a mesma arquitetura e a mesma receita de treino, a diferença entre eles reflete o dataset de treino. A tabela \ref{tab:classificadores} compara os dois nos mesmos rostos. Qual classificador é melhor depende do recorte: com caixas folgadas (caixa anotada e Haar), o do FER2013 ganha por 4 a 8 pontos; com a caixa justa do MTCNN, o do RAF-DB ganha por 5 pontos. Quando cada um recebe o seu melhor recorte, a diferença cai para 0,7 ponto, com IC que inclui o zero, ou seja, os dois empatam. Comparar os classificadores com um único recorte levaria a uma conclusão que se inverte só de trocar o detector.
+\textbf{Comparação entre os classificadores.} Como os dois classificadores têm a mesma arquitetura e a mesma receita de treino, a diferença entre eles reflete o dataset de treino. A tabela \ref{tab:classificadores} compara os dois nos mesmos rostos. Qual classificador é melhor depende do recorte: com caixas folgadas (caixa anotada e Haar), o do FER2013 ganha por 4 a 8 pontos; com a caixa justa do MTCNN, o do RAF-DB ganha por 5 pontos. Quando cada um recebe o seu melhor recorte, a diferença cai para 0,3 ponto, com IC que inclui o zero, ou seja, os dois empatam. Comparar os classificadores com um único recorte levaria a uma conclusão que se inverte só de trocar o detector.
 
 \begin{table}[H]
     \centering
-    \begin{tabular}{lcc}
+    \begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lc}
         \toprule
-        Recorte & $\Delta$F1 (RAF-DB $-$ FER2013) & IC 95\% \\
+        Recorte & \makecell{$\Delta$F1 (RAF-DB $-$ FER2013)\\{[IC 95\%]}} \\
         \midrule
-        Caixa anotada & $-$0,085 & [$-$0,106; $-$0,063] \\
-        Haar & $-$0,042 & [$-$0,064; $-$0,020] \\
-        MTCNN & +0,046 & [0,025; 0,068] \\
-        MTCNN alinhado & $-$0,013 & [$-$0,034; 0,009] \\
+        Caixa anotada & $-$0,085 [$-$0,106; $-$0,063] \\
+        Haar & $-$0,042 [$-$0,064; $-$0,020] \\
+        MTCNN & +0,046 [0,025; 0,068] \\
+        MTCNN alinhado & $-$0,012 [$-$0,033; 0,010] \\
         \midrule
-        Melhor recorte de cada um (MTCNN $\times$ MTCNN alinhado) & +0,007 & [$-$0,014; 0,028] \\
+        \makecell[l]{Melhor recorte de cada um\\(MTCNN $\times$ MTCNN alinhado)} & +0,003 [$-$0,018; 0,025] \\
         \bottomrule
     \end{tabular}
+\end{adjustbox}
     \caption{Diferença pareada de F1 macro entre os classificadores (subconjunto comum). Valores negativos favorecem o classificador do FER2013.}
     \label{tab:classificadores}
 \end{table}
 
-\textbf{Ponta a ponta.} Contando os rostos não encontrados como erro (tabela \ref{tab:e2e}), a baixa cobertura do Haar pesa: no FER2013, o Haar perde a vantagem que tinha no subconjunto comum, e o MTCNN alinhado passa a ser o melhor com folga (0,434). No RAF-DB, a ordem não muda, e o MTCNN continua o melhor (0,429).
+\textbf{Ponta a ponta.} Contando os rostos não encontrados como erro (tabela \ref{tab:e2e}), a baixa cobertura do Haar pesa: no FER2013, o Haar perde a vantagem que tinha no subconjunto comum, e o MTCNN alinhado passa a ser o melhor com folga (0,436). No RAF-DB, a ordem não muda, e o MTCNN continua o melhor (0,429).
 
 \begin{table}[H]
     \centering
-    \resizebox{\textwidth}{!}{%
+    \begin{adjustbox}{max width=\textwidth}
     \begin{tabular}{lccccc}
         \toprule
         & & \multicolumn{2}{c}{Classificador RAF-DB} & \multicolumn{2}{c}{Classificador FER2013} \\
@@ -322,18 +335,19 @@ Como a amostra tem um tamanho limitado, cada F1 vem com um \textbf{IC} (interval
         Caixa anotada & 100,0\% & 0,359 & 0,328 & 0,449 & 0,410 \\
         Haar & 86,8\% & 0,369 & 0,371 & 0,412 & 0,411 \\
         MTCNN & 98,4\% & \textbf{0,456} & \textbf{0,429} & 0,434 & 0,392 \\
-        MTCNN alinhado & 98,4\% & 0,445 & 0,412 & \textbf{0,462} & \textbf{0,434} \\
+        MTCNN alinhado & 98,4\% & 0,450 & 0,418 & \textbf{0,465} & \textbf{0,436} \\
         \bottomrule
-    \end{tabular}}
+    \end{tabular}
+    \end{adjustbox}
     \caption{Classificação ponta a ponta no ExpW (2.800 rostos; rosto não encontrado conta como erro).}
     \label{tab:e2e}
 \end{table}
 
-\textbf{Por classe.} A tabela \ref{tab:classes} traz o F1 de cada expressão. Felicidade é a classe mais fácil para os dois classificadores (F1 de 0,64 a 0,78). Nojo é a mais difícil: o classificador do FER2013 quase nunca acerta (F1 abaixo de 0,05 em todos os recortes), e o do RAF-DB fica entre 0,15 e 0,25. Nos dois casos, nojo é uma das classes com menos imagens de treino. O medo também é difícil para o RAF-DB (0,11 a 0,20), que tem só 281 imagens de medo no treino, mas não tanto para o FER2013 (0,32 a 0,40).
+\textbf{Por classe.} A tabela \ref{tab:classes} traz o F1 de cada expressão. Felicidade é a classe mais fácil para os dois classificadores (F1 de 0,64 a 0,79). Nojo é a mais difícil: o classificador do FER2013 quase nunca acerta (F1 abaixo de 0,05 em todos os recortes), e o do RAF-DB fica entre 0,15 e 0,25. Nos dois casos, nojo é uma das classes com menos imagens de treino. O medo também é difícil para o RAF-DB (0,11 a 0,20), que tem só 281 imagens de medo no treino, mas não tanto para o FER2013 (0,32 a 0,40).
 
 \begin{table}[H]
     \centering
-    \resizebox{\textwidth}{!}{%
+    \begin{adjustbox}{max width=\textwidth}
     \begin{tabular}{llccccccc}
         \toprule
         Classificador & Recorte & Raiva & Nojo & Medo & Felic. & Trist. & Surpr. & Neutro \\
@@ -341,14 +355,15 @@ Como a amostra tem um tamanho limitado, cada F1 vem com um \textbf{IC} (interval
         RAF-DB & Caixa anotada & 0,412 & 0,146 & 0,112 & 0,645 & 0,332 & 0,412 & 0,326 \\
                & Haar & 0,455 & 0,212 & 0,165 & 0,682 & 0,399 & 0,464 & 0,410 \\
                & MTCNN & 0,505 & 0,250 & 0,204 & 0,720 & 0,483 & 0,521 & 0,484 \\
-               & MTCNN alinhado & 0,446 & 0,231 & 0,166 & 0,731 & 0,490 & 0,510 & 0,451 \\
+               & MTCNN alinhado & 0,444 & 0,242 & 0,165 & 0,742 & 0,511 & 0,508 & 0,450 \\
         \midrule
         FER2013 & Caixa anotada & 0,486 & 0,016 & 0,404 & 0,756 & 0,430 & 0,456 & 0,429 \\
                 & Haar & 0,505 & 0,048 & 0,374 & 0,778 & 0,434 & 0,527 & 0,414 \\
                 & MTCNN & 0,493 & 0,023 & 0,322 & 0,706 & 0,442 & 0,426 & 0,436 \\
-                & MTCNN alinhado & 0,495 & 0,048 & 0,388 & 0,780 & 0,428 & 0,532 & 0,446 \\
+                & MTCNN alinhado & 0,526 & 0,027 & 0,379 & 0,790 & 0,439 & 0,529 & 0,456 \\
         \bottomrule
-    \end{tabular}}
+    \end{tabular}
+    \end{adjustbox}
     \caption{F1 por classe no ExpW (subconjunto comum).}
     \label{tab:classes}
 \end{table}
@@ -356,7 +371,7 @@ Como a amostra tem um tamanho limitado, cada F1 vem com um \textbf{IC} (interval
 \subsection{Discussão}
 
 \begin{itemize}
-    \item \textbf{Por que o melhor recorte muda com o classificador:} a caixa anotada do ExpW tem, na mediana, 1,40 vez a área da caixa do MTCNN e 1,14 vez a do Haar, ou seja, é mais folgada. O RAF-DB foi treinado com recortes justos, então a caixa mais justa do MTCNN se parece mais com o que ele viu no treino. O FER2013 tem recortes mais abertos e prefere caixas mais folgadas (Haar) ou o alinhamento no seu próprio template. Assim, nenhum recorte é melhor em geral: \textbf{o recorte precisa reproduzir a geometria dos dados de treino do classificador}. No RAF-DB, o MTCNN sem alinhamento já reproduzia essa geometria, e o alinhamento não acrescentou.
+    \item \textbf{Por que o melhor recorte muda com o classificador:} a caixa anotada do ExpW tem, na mediana, 1,40 vez a área da caixa do MTCNN e 1,14 vez a do Haar, ou seja, é mais folgada. O RAF-DB foi treinado com recortes justos, então a caixa mais justa do MTCNN se parece mais com o que ele viu no treino. O FER2013 tem recortes mais abertos e prefere caixas mais folgadas (Haar) ou o alinhamento no seu próprio template. Assim, nenhum recorte é melhor em geral: \textbf{o recorte precisa reproduzir a geometria dos dados de treino do classificador}. No RAF-DB, o MTCNN sem alinhamento já reproduzia essa geometria, e o alinhamento não fez diferença significativa.
 
     \item \textbf{Troca de dataset:} mesmo com o melhor recorte, o F1 no ExpW (0,45) fica muito abaixo do F1 de validação (0,75 no RAF-DB, 0,67 no FER2013). Essa queda vem da diferença entre as fotos do ExpW e as do treino (pose, iluminação, qualidade e critério de anotação), e não da detecção: a caixa anotada, que não depende de detector, também fica bem abaixo do F1 de validação.
 \end{itemize}
